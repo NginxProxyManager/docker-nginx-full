@@ -11,7 +11,6 @@ RUN apt-get install -y \
 	build-essential \
 	ca-certificates \
 	curl \
-	libaugeas0 \
 	libffi-dev \
 	libssl-dev \
 	openssl \
@@ -30,11 +29,28 @@ ENV PATH="/root/.cargo/bin:$PATH"
 RUN python3 -m venv /opt/certbot/
 ENV PATH="/opt/certbot/bin:$PATH"
 
-RUN curl -L 'https://bootstrap.pypa.io/get-pip.py' | python3
+RUN curl -L 'https://bootstrap.pypa.io/get-pip.py' | python3 - --no-cache-dir
 
-RUN pip install --no-cache-dir --upgrade 'pyopenssl' \
-	&& pip install --no-cache-dir 'cffi' 'certbot' 'cryptography' \
-	&& pip install 'tldextract' 'zope' 'pip-system-certs'
+RUN pip install --no-cache-dir \
+	'certbot' \
+	'cffi' \
+	'cryptography' \
+	'pip-system-certs' \
+	'pyopenssl' \
+	'tldextract' \
+	'zope.interface' \
+	&& sed -i 's/include-system-site-packages = false/include-system-site-packages = true/' /opt/certbot/pyvenv.cfg
+
+# Strip extension modules and remove bundled test suites, C source and Windows launchers.
+# certbot/tests stays because certbot/plugins/dns_test_common*.py imports it.
+RUN find /opt/certbot -type f -name '*.so' -exec strip --strip-unneeded {} + \
+	&& rm -rf \
+		/opt/certbot/lib/python*/site-packages/acme/_internal/tests \
+		/opt/certbot/lib/python*/site-packages/certbot/_internal/tests \
+		/opt/certbot/lib/python*/site-packages/pip/_vendor/distlib/*.exe \
+		/opt/certbot/lib/python*/site-packages/zope/interface/_zope_interface_coptimizations.c \
+		/opt/certbot/lib/python*/site-packages/zope/interface/common/tests \
+		/opt/certbot/lib/python*/site-packages/zope/interface/tests
 
 #############
 # Final Image
@@ -47,13 +63,12 @@ LABEL maintainer="Jamie Curnow <jc@jc21.com>"
 
 RUN echo "Certbot, ${TARGETPLATFORM:-linux/amd64}" >> /built-for-arch
 
-# OpenResty uses LuaJIT which has a dependency on GCC
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends \
 	python3 \
-	python3-venv \
 	&& apt-get clean \
-	&& rm -rf /var/lib/apt/lists/*
+	&& rm -rf /var/lib/apt/lists/* /var/log/apt/* /var/log/dpkg.log /var/lib/dpkg/status-old \
+	&& rm -rf /usr/lib/python3.*/pydoc_data /usr/lib/python3.*/test /usr/share/man/*
 
 COPY ./docker/files/.bashrc.certbot /root/.bashrc
 
@@ -62,9 +77,6 @@ COPY --from=certbotbuilder /opt/certbot /opt/certbot
 
 ENV PATH="/opt/certbot/bin:$PATH"
 
-RUN python3 -m venv /opt/certbot/ \
-	&& curl -L 'https://bootstrap.pypa.io/get-pip.py' | /opt/certbot/bin/python3 \
-	&& sed -i 's/include-system-site-packages = false/include-system-site-packages = true/g' -i /opt/certbot/pyvenv.cfg \
-	&& ln -s /opt/certbot/bin/certbot /usr/bin/certbot
+RUN ln -s /opt/certbot/bin/certbot /usr/bin/certbot
 
 LABEL org.label-schema.cmd="docker run --rm -ti nginxproxymanager/nginx-full:certbot"
