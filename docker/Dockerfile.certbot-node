@@ -13,8 +13,10 @@ RUN curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" | bash - \
 	&& apt-get update \
 	&& apt-get install -y gcc make g++ git nodejs \
 	&& apt-get clean \
-	&& rm -rf /var/lib/apt/lists/* \
+	&& rm -rf /var/lib/apt/lists/* /var/log/apt/* /var/log/dpkg.log /var/lib/dpkg/status-old \
 	&& npm install -g yarn \
+	&& npm cache clean --force \
+	&& rm -rf /root/.npm /root/.cache/yarn /tmp/node-compile-cache /tmp/v8-compile-cache-* \
 	&& ln -s /usr/bin/python3 /usr/bin/python
 
 COPY ./docker/files/.bashrc.certbot-node /root/.bashrc

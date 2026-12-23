@@ -10,7 +10,7 @@ RUN echo "Acme.sh + Golang, ${TARGETPLATFORM:-linux/amd64}" >> /built-for-arch
 RUN apt-get update \
 	&& apt-get install -y wget gcc g++ make git sqlite3 jq \
 	&& apt-get clean \
-	&& rm -rf /var/lib/apt/lists/*
+	&& rm -rf /var/lib/apt/lists/* /var/log/apt/* /var/log/dpkg.log /var/lib/dpkg/status-old
 
 # copy go from golang
 COPY --from=go /usr/local/go /usr/local/go
@@ -32,6 +32,7 @@ COPY ./docker/files/.bashrc.acmesh-golang /root/.bashrc
 
 # Gotools
 COPY ./docker/scripts/install-gotools.sh /tmp/install-gotools.sh
-RUN /tmp/install-gotools.sh
+RUN /tmp/install-gotools.sh \
+	&& rm -f /tmp/install-gotools.sh
 
 LABEL org.label-schema.cmd="docker run --rm -ti nginxproxymanager/nginx-full:acmesh-golang"
