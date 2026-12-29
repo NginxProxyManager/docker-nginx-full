@@ -71,7 +71,7 @@ RUN apt-get update \
 	libmaxminddb-dev \
 	moreutils \
 	&& apt-get clean \
-	&& rm -rf /var/lib/apt/lists/* \
+	&& rm -rf /var/lib/apt/lists/* /etc/fail2ban/jail.d/defaults-debian.conf \
 	&& rm -rf /var/cache/* /var/log/* /tmp/* /var/lib/dpkg/status-old
 
 COPY ./docker/files/.bashrc /root/.bashrc
