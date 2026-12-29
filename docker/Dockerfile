@@ -53,11 +53,13 @@ RUN apt-get update \
 	apache2-utils \
 	ca-certificates \
 	curl \
+	fail2ban \
 	figlet \
 	jq \
 	libncurses6 \
 	libpcre2-8-0 \
 	libreadline8 \
+	nftables \
 	openssl \
 	perl \
 	tzdata \
