@@ -38,6 +38,8 @@ if [ "$ARCH" = "amd64" ]; then
 	go install golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize@latest
 fi
 
-rm -rf "$(go env GOPATH)/.cache/go-build"
+# Must run in the same layer as the installs above
+go clean -cache -modcache
+rm -rf "$(go env GOCACHE)"
 echo -e "${BLUE}❯ ${GREEN}Tools install completed${RESET}"
 
